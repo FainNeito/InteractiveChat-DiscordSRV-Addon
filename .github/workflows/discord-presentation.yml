@@ -44,4 +44,5 @@ jobs:
           Invoke-WebRequest 'https://cdn.modrinth.com/data/LOvZJShs/versions/iogewJ5o/InteractiveChatDiscordSrvAddon-2026.1.4.0.jar' -OutFile addon.jar
           Invoke-WebRequest 'https://cdn.modrinth.com/data/VOenPQ01/versions/84icvVsK/InteractiveChat-2026.1.4.0.jar' -OutFile ic.jar
           Invoke-WebRequest 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.9.1/asm-9.9.1.jar' -OutFile asm.jar
-          ./compat/relay-2026.1.4.0/build.ps1 addon.jar ic.jar asm.jar candidate.jar
+          Invoke-WebRequest 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/org/spigotmc/spigot-api/1.20.6-R0.1-SNAPSHOT/spigot-api-1.20.6-R0.1-20240613.150924-57.jar' -OutFile spigot.jar
+          ./compat/relay-2026.1.4.0/build.ps1 addon.jar ic.jar asm.jar candidate.jar spigot.jar
