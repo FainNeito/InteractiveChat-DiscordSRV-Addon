@@ -35,6 +35,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Compile presentation helpers and execute 31 proof checks
+      - name: Compile presentation helpers and execute presentation proofs
         shell: pwsh
         run: ./scripts/verify-discord-presentation.ps1
+      - name: Verify the 2026.1.4.0 relay package
+        shell: pwsh
+        run: |
+          Invoke-WebRequest 'https://cdn.modrinth.com/data/LOvZJShs/versions/iogewJ5o/InteractiveChatDiscordSrvAddon-2026.1.4.0.jar' -OutFile addon.jar
+          Invoke-WebRequest 'https://cdn.modrinth.com/data/VOenPQ01/versions/84icvVsK/InteractiveChat-2026.1.4.0.jar' -OutFile ic.jar
+          Invoke-WebRequest 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.9.1/asm-9.9.1.jar' -OutFile asm.jar
+          ./compat/relay-2026.1.4.0/build.ps1 addon.jar ic.jar asm.jar candidate.jar

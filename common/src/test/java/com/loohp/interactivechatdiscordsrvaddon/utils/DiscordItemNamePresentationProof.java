@@ -16,6 +16,21 @@ public final class DiscordItemNamePresentationProof {
         return component.color() != null || component.children().stream().anyMatch(DiscordItemNamePresentationProof::hasColor);
     }
     public static void main(String[] args) {
+        String sword = "<b><color:#341539><b>☽ NØCT ☾</b></color></b>";
+        Component item = Component.text(sword, NamedTextColor.AQUA);
+        Component tooltip = DiscordItemNamePresentation.formatForImage(item);
+        check("☽ NØCT ☾".equals(DiscordItemNamePresentation.plain(item)), "nested weapon caption");
+        check("☽ NØCT ☾".equals(PlainTextComponentSerializer.plainText().serialize(tooltip))
+                && hasBold(tooltip) && hasSwordColor(tooltip), "nested tooltip style");
+        String prefix = "<red>Player</red> was slain using ";
+        check((prefix + "[☽ NØCT ☾]").equals(DiscordItemNamePresentation.formatPlainDeathMessage(
+                prefix + "§f[§b" + sword + "§f]")), "only the bracketed weapon is formatted");
+        check(sword.equals(PlainTextComponentSerializer.plainText().serialize(item)), "item unchanged");
+        check("using [[Rare] Blade]".equals(DiscordItemNamePresentation.formatPlainDeathMessage(
+                "using [<gold>[Rare] Blade</gold>]")), "nested brackets");
+        check(prefix.equals(DiscordItemNamePresentation.formatPlainDeathMessage(prefix)), "no weapon");
+        check("using [\\<b>Name</b>]".equals(DiscordItemNamePresentation.formatPlainDeathMessage(
+                "using [\\<b>Name</b>]")), "literal escaped weapon");
         String literal = "<gradient:#00FF1C:#00EAFF>HiWarden</gradient>";
         Component original = Component.text(literal).decorate(TextDecoration.ITALIC);
         Component formatted = DiscordItemNamePresentation.format(original);
@@ -71,6 +86,10 @@ public final class DiscordItemNamePresentationProof {
                 token -> ":enthusia:".equals(token) ? Component.text("★") : null);
         check("★".equals(PlainTextComponentSerializer.plainText().serialize(glyph)), "glyph resolver");
         System.out.println("Passed " + checks + " Discord item-name checks");
+    }
+    private static boolean hasSwordColor(Component component) {
+        return (component.color() != null && component.color().value() == 0x341539)
+                || component.children().stream().anyMatch(DiscordItemNamePresentationProof::hasSwordColor);
     }
     private static boolean hasBold(Component component) {
         return component.decoration(TextDecoration.BOLD) == TextDecoration.State.TRUE
