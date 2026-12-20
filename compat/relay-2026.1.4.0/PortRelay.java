@@ -20,9 +20,10 @@ public final class PortRelay implements Opcodes {
         byte[] hash = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(source));
         if (!SHA.equals(HexFormat.of().formatHex(hash))) throw new IllegalArgumentException("Wrong addon build");
         Set<String> pending = new HashSet<>(NAMES.keySet());
-        pending.addAll(List.of("translated", "untranslated"));
+        pending.addAll(List.of("translated", "untranslated", "onSlashCommand", "onListPlayers", "profile"));
         try (JarFile jar = new JarFile(source.toFile())) {
-            for (String type : List.of("listeners/OutboundToDiscordEvents", "utils/DiscordItemStackUtils")) {
+            for (String type : List.of("listeners/OutboundToDiscordEvents", "utils/DiscordItemStackUtils",
+                    "listeners/DiscordCommands", "listeners/LegacyDiscordCommandEvents")) {
                 String entry = ROOT + type + ".class";
                 ClassReader reader = new ClassReader(jar.getInputStream(jar.getJarEntry(entry)));
                 ClassWriter out = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
@@ -30,7 +31,8 @@ public final class PortRelay implements Opcodes {
                     public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] exceptions) {
                         MethodVisitor original = super.visitMethod(access, name, desc, sig, exceptions);
                         boolean death = name.equals("onDeathMessageSendPre");
-                        if (!death && !NAMES.containsKey(name)) return original;
+                        boolean roster = name.equals("onSlashCommand") || name.equals("onListPlayers");
+                        if (!roster && !death && !NAMES.containsKey(name)) return original;
                         return new MethodVisitor(ASM9, original) {
                             boolean translationFlag;
 
@@ -58,6 +60,19 @@ public final class PortRelay implements Opcodes {
                             }
 
                             public void visitMethodInsn(int op, String owner, String method, String descriptor, boolean itf) {
+                                // Filter after proxy/local collection but before the empty check, count, sort or render.
+                                String guard = ROOT + "integration/PublicRoster";
+                                if (roster && owner.equals("java/util/Map") && method.equals("isEmpty")) {
+                                    mark(name);
+                                    mv.visitInsn(DUP);
+                                    mv.visitMethodInsn(INVOKESTATIC, guard, "filter", "(Ljava/util/Map;)V", false);
+                                }
+                                if (roster && owner.equals("com/loohp/interactivechat/objectholders/OfflineICPlayer")
+                                        && method.equals("isOnline") && descriptor.equals("()Z")) {
+                                    mark("profile");
+                                    mv.visitMethodInsn(INVOKESTATIC, guard, "online", "(L" + owner + ";)Z", false);
+                                    return;
+                                }
                                 if (death && owner.equals(EVENT) && method.equals("setDeathMessage")
                                         && descriptor.equals("(Ljava/lang/String;)V")) {
                                     mark("translated");
