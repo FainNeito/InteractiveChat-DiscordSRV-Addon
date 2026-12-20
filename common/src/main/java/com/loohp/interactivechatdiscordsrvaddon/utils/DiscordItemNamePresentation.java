@@ -32,7 +32,21 @@ public final class DiscordItemNamePresentation {
     public static String formatPlainDeathMessage(String input) {
         if (input == null) return null;
         // Discord strips legacy formatting anyway; MiniMessage rejects it if left in its input.
-        return plain(Component.text(LEGACY_FORMAT.matcher(input).replaceAll("")));
+        // Work backwards to preserve surrounding text and brackets within the weapon name.
+        String clean = removeLegacyFormatting(input);
+        int end = clean.lastIndexOf(']');
+        int depth = 1;
+        for (int i = end - 1; i >= 0; i--) {
+            char ch = clean.charAt(i);
+            if (ch == ']') depth++;
+            if (ch == '[' && --depth == 0) {
+                String label = clean.substring(i + 1, end);
+                String rendered = plain(Component.text(label));
+                if (rendered.equals(label)) return input;
+                return clean.substring(0, i + 1) + rendered + clean.substring(end);
+            }
+        }
+        return input;
     }
     public static String removeLegacyFormatting(String input) {
         return input == null ? null : LEGACY_FORMAT.matcher(input).replaceAll("");
